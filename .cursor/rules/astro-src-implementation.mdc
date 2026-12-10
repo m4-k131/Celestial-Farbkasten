@@ -9,7 +9,7 @@ alwaysApply: false
 ## Configuration contracts
 
 - **Extract JSON**: top-level `fits_files` maps FITS paths → options (`fits_indices`, `processing_params` paths, etc.). Processing parameter files live under `configs/extract/` (see `generate_extract_json.py` defaults). Stretch/interval names must match **`STRETCH_FUNCTIONS`** / **`INTERVAL_FUNCTIONS`** in `extract_png_from_fits.py`.
-- **Combine JSON**: `operand` (e.g. `"+"`), optional top-level **`clip`**, optional **`colorspace`** (e.g. `"bgr"`), **`images`** list of `{path, color, factor}`; optional **`post_process`** with `saturation` / `contrast`. Nested entries: an image item may embed **`images`** (recursive combine) or **`path`** ending in `.json` to inline another config.
+- **Combine JSON**: `operand` (e.g. `"+"`), optional top-level **`clip`**, optional **`colorspace`** (e.g. `"bgr"`), **`images`** list of `{path, color, factor, alpha}`; optional **`post_process`** with `saturation` / `contrast`. Nested entries: an image item may embed **`images`** (recursive combine) or **`path`** ending in `.json` to inline another config. **`alpha`** (optional, 0-1) composites that layer onto the running result with Porter-Duff "over" (`alpha_composite` in `combiner.py`) instead of the default additive sum — layers without `alpha` keep summing as before; mixing additive and alpha layers in one `images` list is fine (composited in list order).
 
 ## Colors and OpenCV
 
