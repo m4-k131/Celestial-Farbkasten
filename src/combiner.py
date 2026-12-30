@@ -39,23 +39,63 @@ def adjust_saturation_contrast(image: np.ndarray, saturation_scale: float = 1.5,
     return adjusted_image
 
 
-def get_color_image_from_config(image_config: dict) -> np.ndarray:
-    """Reads image path, color, and factor from a base config dict."""
+def alpha_composite(dst: np.ndarray, src: np.ndarray, alpha: float) -> np.ndarray:
+    """Porter-Duff 'over' compositing of src onto dst in unclamped float32 space.
+
+    Args:
+        dst: The running composite (float32 BGR, may contain negative values).
+        src: The new layer to composite on top (float32 BGR, may contain negative values).
+        alpha: Blend weight for src in [0, 1]. 1 fully replaces dst with src;
+               0 leaves dst unchanged. Values outside [0, 1] are clamped.
+
+    Returns:
+        Composited float32 BGR image: src * alpha + dst * (1 - alpha).
+
+    """
+    alpha = float(np.clip(alpha, 0.0, 1.0))
+    return src * alpha + dst * (1.0 - alpha)
+
+
+def get_color_image_from_config(image_config: dict, preview_width: Optional[int] = None) -> np.ndarray:
+    """Reads image path, color, and factor from a base config dict.
+    If preview_width is set, the grayscale image is downscaled before coloring.
+    """
     gray_image = cv2.imread(image_config["path"], cv2.IMREAD_GRAYSCALE)
     if gray_image is None:
         raise FileNotFoundError(f"Could not load image at path: {image_config['path']}")
+    if preview_width is not None and gray_image.shape[1] > preview_width:
+        scale = preview_width / gray_image.shape[1]
+        gray_image = cv2.resize(gray_image, (preview_width, int(gray_image.shape[0] * scale)), interpolation=cv2.INTER_AREA)
     return get_color_image(gray_image, image_config["color"], image_config.get("factor", 1))
 
 
-def combine_from_json(json_path: str) -> np.ndarray:
+def _composite_layers(float_images: list) -> np.ndarray:
+    """Composites a list of (image, alpha) tuples into a single float32 image.
+
+    Layers with alpha=None are added additively (current default behaviour).
+    Layers with an alpha value use Porter-Duff 'over' compositing onto the running result.
+
+    """
+    combined = None
+    for img, alpha in float_images:
+        if combined is None:
+            combined = img if alpha is None else alpha_composite(np.zeros_like(img), img, alpha)
+        elif alpha is None:
+            combined = combined + img
+        else:
+            combined = alpha_composite(combined, img, alpha)
+    return combined
+
+
+def combine_from_json(json_path: str, preview_width: Optional[int] = None) -> np.ndarray:
     with open(json_path, "r", encoding="utf-8") as f:
         config = json.load(f)
     clip_from_json = config.get("clip", False)
-    out_image, out_config = combine_config(config, clip_image=clip_from_json)
+    out_image, out_config = combine_config(config, clip_image=clip_from_json, preview_width=preview_width)
     return out_image, out_config
 
 
-def combine_config(config: dict, clip_image: bool = False) -> np.ndarray:
+def combine_config(config: dict, clip_image: bool = False, preview_width: Optional[int] = None) -> np.ndarray:
     combined_image = None
     out_config = deepcopy(config)
     images = []
@@ -66,14 +106,14 @@ def combine_config(config: dict, clip_image: bool = False) -> np.ndarray:
         if "images" in image_config:
             # Case 1: Nested object
             clip_nested = image_config.get("clip", False)
-            loaded_image, out_config_sub = combine_config(image_config, clip_image=clip_nested)
+            loaded_image, out_config_sub = combine_config(image_config, clip_image=clip_nested, preview_width=preview_width)
 
         elif image_config["path"].endswith(".json"):
             # Case 2: JSON file
-            loaded_image, out_config_sub = combine_from_json(image_config["path"])
+            loaded_image, out_config_sub = combine_from_json(image_config["path"], preview_width=preview_width)
         else:
             # Base case: an image path
-            loaded_image = get_color_image_from_config(image_config)
+            loaded_image = get_color_image_from_config(image_config, preview_width=preview_width)
         if out_config_sub is not None:
             factor = image_config.get("factor", 1)
             if factor != 1:
@@ -84,10 +124,9 @@ def combine_config(config: dict, clip_image: bool = False) -> np.ndarray:
                 out_config_sub["clip"] = image_config["clip"]
             out_config["images"][i] = out_config_sub
 
-        images.append(loaded_image)
-    float_images = [img.astype(np.float32) for img in images]
-    images_array = np.array(float_images)
-    combined_image = images_array.sum(axis=0)
+        images.append((loaded_image, image_config.get("alpha")))
+    float_images = [(img.astype(np.float32), a) for img, a in images]
+    combined_image = _composite_layers(float_images)
     if clip_image:
         combined_image = np.clip(combined_image, 0, 255).astype(np.uint8)
     post_process = config.get("post_process")

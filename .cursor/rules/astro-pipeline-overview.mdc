@@ -31,6 +31,10 @@ This repo turns archive telescope FITS (primarily exercised on **JWST** via **MA
 
 ## Agent reminders
 
+- Read **`AGENT_JOURNAL.md`** (repo root) before starting work — recent
+  findings, open bugs, and known cross-location issues (e.g. a second,
+  stale clone of this repo elsewhere on disk). Append a compact entry
+  there after meaningful work.
 - Run CLIs from repo root as **`python src/<script>.py`** so imports resolve (`paths`, `lib.colors`, etc.).
 - **README** may show `combiner.py` without `src/`; the implemented entry point is **`src/combiner.py`**.
 - Extract/combine behavior is **configuration-first**: prefer extending JSON schemas and small code hooks over hard-coding new object names in Python.
