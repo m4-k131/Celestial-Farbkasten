@@ -170,3 +170,9 @@ User chose: move the data, port the feature.
   — the only things of value in it (the data, the blending feature) have
   already been rescued. Not done automatically since it wasn't explicitly
   asked for.
+
+## 2026-12-31 · Codex · validate JSON inputs (#5)
+- task: check CPU extract and combine configurations before image I/O.
+- found: updated both schemas for current options and fixed eight nested JSON paths in the NGC 628 examples. Referenced grids and combine files are validated before use.
+- status: done. Ruff checks passed, 20 pytest cases passed, and a synthetic FITS-to-composite run succeeded.
+- next: keep the schemas in sync when adding new configuration options.
