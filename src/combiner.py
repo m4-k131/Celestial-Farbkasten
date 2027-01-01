@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 
 from lib.colors import COLORS
+from lib.config_validation import ConfigError, read_json, validate_combine_config
 from paths import COLOR_IMAGE
 
 
@@ -87,15 +88,17 @@ def _composite_layers(float_images: list) -> np.ndarray:
     return combined
 
 
-def combine_from_json(json_path: str, preview_width: Optional[int] = None) -> np.ndarray:
-    with open(json_path, "r", encoding="utf-8") as f:
-        config = json.load(f)
-    clip_from_json = config.get("clip", False)
-    out_image, out_config = combine_config(config, clip_image=clip_from_json, preview_width=preview_width)
-    return out_image, out_config
+def combine_from_json(json_path: str, preview_width: Optional[int] = None, *, force_clip: bool = False) -> tuple:
+    config = read_json(json_path)
+    references = validate_combine_config(config, json_path)
+    return _combine_config(config, references, force_clip or config.get("clip", False), preview_width)
 
 
-def combine_config(config: dict, clip_image: bool = False, preview_width: Optional[int] = None) -> np.ndarray:
+def combine_config(config: dict, clip_image: bool = False, preview_width: Optional[int] = None) -> tuple:
+    return _combine_config(config, validate_combine_config(config), clip_image, preview_width)
+
+
+def _combine_config(config: dict, references: dict, clip_image: bool, preview_width: Optional[int]) -> tuple:
     combined_image = None
     out_config = deepcopy(config)
     images = []
@@ -103,14 +106,9 @@ def combine_config(config: dict, clip_image: bool = False, preview_width: Option
         loaded_image = None
         out_config_sub = None
 
-        if "images" in image_config:
-            # Case 1: Nested object
-            clip_nested = image_config.get("clip", False)
-            loaded_image, out_config_sub = combine_config(image_config, clip_image=clip_nested, preview_width=preview_width)
-
-        elif image_config["path"].endswith(".json"):
-            # Case 2: JSON file
-            loaded_image, out_config_sub = combine_from_json(image_config["path"], preview_width=preview_width)
+        nested = image_config if "images" in image_config else references.get(image_config["path"])
+        if nested is not None:
+            loaded_image, out_config_sub = _combine_config(nested, references, nested.get("clip", False), preview_width)
         else:
             # Base case: an image path
             loaded_image = get_color_image_from_config(image_config, preview_width=preview_width)
@@ -152,9 +150,7 @@ def get_color_image(gray_image: np.ndarray, color: Union[str, tuple], factor: Un
 
 
 def main(input_json: str, imagename: Optional[str] = None, suffix: Optional[str] = None, outdir: Optional[str] = None, overwrite=False) -> None:
-    with open(input_json, "r", encoding="utf-8") as f:
-        config = json.load(f)
-    out_image, out_config = combine_config(config, clip_image=True)
+    out_image, out_config = combine_from_json(input_json, force_clip=True)
     if outdir is None:
         outdir = COLOR_IMAGE
     os.makedirs(outdir, exist_ok=True)
@@ -179,4 +175,7 @@ if __name__ == "__main__":
     parser.add_argument("--outdir", required=False, type=str)
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
-    main(args.input_json, args.imagename, args.suffix, args.outdir, args.overwrite)
+    try:
+        main(args.input_json, args.imagename, args.suffix, args.outdir, args.overwrite)
+    except ConfigError as exc:
+        parser.error(str(exc))
