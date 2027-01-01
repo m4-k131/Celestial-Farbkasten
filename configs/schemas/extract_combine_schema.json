@@ -14,7 +14,7 @@
           "items": {
             "oneOf": [
               {
-                "$ref": "#/$defs/nestedConfigInline"
+                "$ref": "#/$defs/combineConfig"
               },
               {
                 "$ref": "#/$defs/nestedConfigFile"
@@ -28,10 +28,13 @@
         "post_process": {
           "$ref": "#/$defs/postProcess"
         },
-        "combination": {
-          "type": "boolean",
-          "description": "Must be true for an inline nested configuration."
-        }
+        "combination": { "type": "boolean" },
+        "operand": { "type": "string" },
+        "colorspace": { "type": "string" },
+        "clip": { "type": "boolean" },
+        "factor": { "type": "number" },
+        "alpha": { "$ref": "#/$defs/alpha" },
+        "path": false
       },
       "required": [
         "images"
@@ -43,12 +46,14 @@
       "properties": {
         "path": {
           "type": "string",
+          "minLength": 1,
           "description": "Path to the source PNG image.",
           "pattern": "^(?!.*\\.json$).*$"
         },
         "color": {
           "$ref": "#/$defs/colorDef"
         },
+        "alpha": { "$ref": "#/$defs/alpha" },
         "factor": {
           "type": "number",
           "description": "Brightness factor for this layer."
@@ -56,8 +61,7 @@
       },
       "required": [
         "path",
-        "color",
-        "factor"
+        "color"
       ],
       "additionalProperties": false
     },
@@ -70,6 +74,7 @@
           "description": "Path to a nested JSON config file.",
           "pattern": "\\.json$"
         },
+        "alpha": { "$ref": "#/$defs/alpha" },
         "factor": {
           "type": "number",
           "description": "Brightness factor for the entire nested group."
@@ -80,33 +85,20 @@
         }
       },
       "required": [
-        "path",
-        "factor"
+        "path"
       ],
       "additionalProperties": false
     },
-    "nestedConfigInline": {
-      "description": "A nested config defined inline.",
-      "allOf": [
-        {
-          "$ref": "#/$defs/combineConfig"
-        },
-        {
-          "properties": {
-            "combination": {
-              "const": true
-            }
-          },
-          "required": [
-            "combination"
-          ]
-        }
-      ]
+    "alpha": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
     },
     "colorDef": {
       "oneOf": [
         {
           "type": "string",
+          "minLength": 1,
           "description": "A named color from the library (e.g., '$CosmicGold')."
         },
         {
