@@ -21,6 +21,7 @@ from shapely.geometry import Polygon
 from skimage.transform import AffineTransform, warp
 from tqdm import tqdm
 
+from lib.config_validation import ConfigError, load_extract_config
 from lib.extract_benchmark import ExtractBenchmark, default_benchmark_path
 from lib.extract_png_worker import PERCENTILE_WHITE_FULL_FOR_MIRROR_SKIP, ProcessingConfig, get_normalized_images, unpack_and_run_worker_from_normalized
 from paths import EXTRACTED_PNG_DIR
@@ -354,8 +355,7 @@ def main(
     overwrite: bool = False,
     bench: Optional[ExtractBenchmark] = None,
 ) -> None:
-    with open(input_json, "r", encoding="utf-8") as f:
-        dict_to_process = json.load(f)
+    dict_to_process = load_extract_config(input_json)
     process_dictionary_wcs(dict_to_process, outdir, no_matching, overwrite, bench)
 
 
@@ -372,7 +372,10 @@ if __name__ == "__main__":
     if args.benchmark is not None:
         bench_path = args.benchmark if args.benchmark else default_benchmark_path("cpu")
         bench = ExtractBenchmark("extract_png_from_fits (CPU)")
-    main(args.input_json, args.outdir, args.no_matching, args.overwrite, bench)
+    try:
+        main(args.input_json, args.outdir, args.no_matching, args.overwrite, bench)
+    except ConfigError as exc:
+        parser.error(str(exc))
     if bench is not None and bench_path is not None:
         bench.write_report(bench_path, input_json=args.input_json, argv=sys.argv)
         print(f"Benchmark report written to {bench_path}")
