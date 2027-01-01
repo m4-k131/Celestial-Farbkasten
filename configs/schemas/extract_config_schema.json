@@ -7,6 +7,8 @@
     "fits_files": {
       "description": "A dictionary mapping FITS file paths to their processing settings.",
       "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "minLength": 1 },
       "additionalProperties": {
         "type": "object",
         "description": "Processing configuration for a single FITS file.",
@@ -49,26 +51,32 @@
       "properties": {
         "interval_function": {
           "type": "array",
-          "items": { "type": "string" }
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
         },
         "stretch_function": {
           "type": "array",
-          "items": { "type": "string" }
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
         },
         "percentile_black": {
           "type": "array",
+          "minItems": 1,
           "items": { "type": "number", "minimum": 0, "maximum": 100 }
         },
         "percentile_white": {
           "type": "array",
+          "minItems": 1,
           "items": { "type": "number", "minimum": 0, "maximum": 100 }
         },
         "background_color": {
           "type": "array",
+          "minItems": 1,
           "items": { "type": "integer", "minimum": 0, "maximum": 255 }
         },
         "replace_below_black": {
           "type": "array",
+          "minItems": 1,
           "items": {
             "type": ["integer", "null"],
             "minimum": 0,
@@ -77,11 +85,17 @@
         },
         "replace_above_white": {
           "type": "array",
+          "minItems": 1,
           "items": {
             "type": ["integer", "null"],
             "minimum": 0,
             "maximum": 255
           }
+        },
+        "mirror_white_overflow": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "boolean" }
         }
       },
       "required": [

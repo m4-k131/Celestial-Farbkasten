@@ -10,7 +10,7 @@
          "color": [20, 150, 100],
          "factor": 1
          },
-         {"path":"configs/combine/ngc628_o039_combine_f10_red_stars_aggressive.json",
+         {"path":"configs/combine/ngc628_o039/ngc628_o039_combine_f10_red_stars_aggressive.json",
          "factor": 0.5
          },
          {"path": "outputs/extracted_png/jw02107-o039/jw02107-o039_t018_miri_f1130w_i2d/b20_w99.5_nan0_bb0_aw255_Asinh_ZScale.png",

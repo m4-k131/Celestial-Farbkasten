@@ -10,3 +10,4 @@ reproject
 pytest
 matplotlib
 flask
+jsonschema>=4.10

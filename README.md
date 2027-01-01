@@ -111,7 +111,11 @@ python src/combiner.py configs/combine/LDN-1527/ldn-1527_combined_1.json
 
 ### JSON configuration
 
-There is no separate schema document yet. Use the checked-in files under **`configs/extract/`** and **`configs/combine/`**, and sample combine JSON under **`dev/`**, as references. Helpers:
+Before loading images, the CPU extractor and combiner validate the input against the [extract schema](configs/schemas/extract_config_schema.json) or [combine schema](configs/schemas/extract_combine_schema.json). They also check the FITS and image paths, external parameter grids, and nested combine files. A nested file can be used more than once, but it cannot refer back to itself.
+
+Run the scripts from the repository root. Relative paths in all JSON files are resolved from the working directory, including those in nested files. See **`configs/extract/`** and **`configs/combine/`** for examples.
+
+Helpers:
 
 - `src/utils/generate_extract_json.py` — scaffold extract (and simple combine) JSON from folders.
 - `src/utils/generate_combine_json.py` — build combine configs from **`src/lib/colors.PALETTES`** and extracted PNG folder names.
